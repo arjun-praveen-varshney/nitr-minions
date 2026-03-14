@@ -1,48 +1,80 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from "next/server";
+import { updateSession } from "@/utils/supabase/middleware";
+import { createServerClient } from "@supabase/ssr";
 
-export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  
-  // Skip middleware for API routes, static files, and login/register pages
-  if (
-    pathname.startsWith('/_next') ||
-    pathname.includes('.') ||
-    pathname.startsWith('/api') ||
-    pathname === '/login' ||
-    pathname === '/'
-  ) {
-    if (pathname === '/') {
-        return NextResponse.redirect(new URL('/login', request.url));
+export async function middleware(request: NextRequest) {
+  // 1. Update the session first (handles cookie refreshing)
+  let response = await updateSession(request);
+
+  // 2. Create a one-off client to check user status
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          );
+          response = NextResponse.next({
+            request,
+          });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          );
+        },
+      },
     }
-    return NextResponse.next();
+  );
+
+  const { data: { user } } = await supabase.auth.getUser();
+  const path = request.nextUrl.pathname;
+
+  // Protect all /dashboard, /portal, /audit routes
+  const isProtectedRoute = 
+    path.startsWith("/dashboard") || 
+    path.startsWith("/portal") || 
+    path.startsWith("/audit");
+
+  if (isProtectedRoute && !user) {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // Get user role from cookie (simulated auth for this MVP)
-  const roleCookie = request.cookies.get('user_role');
-  const role = roleCookie?.value;
+  if (user) {
+    // Fetch the role from the public.users table
+    const { data: userData } = await supabase
+      .from("users")
+      .select("role")
+      .eq("id", user.id)
+      .single();
 
-  if (!role) {
-    // Not authenticated or no role
-    return NextResponse.redirect(new URL('/login', request.url));
+    const role = userData?.role;
+
+    // RBAC: Redirect based on role if they try to access the wrong section
+    if (path.startsWith("/dashboard") && role !== "ORG_ADMIN") {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+    if (path.startsWith("/portal") && role !== "CITIZEN") {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+    if (path.startsWith("/audit") && role !== "AUDITOR") {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+
+    // If logged in and on /login, redirect to their home
+    if (path === "/login") {
+      if (role === "ORG_ADMIN") return NextResponse.redirect(new URL("/dashboard", request.url));
+      if (role === "CITIZEN") return NextResponse.redirect(new URL("/portal", request.url));
+      if (role === "AUDITOR") return NextResponse.redirect(new URL("/audit", request.url));
+    }
   }
 
-  // Enforce Route-Based Access Control (RBAC)
-  if (pathname.startsWith('/dashboard') && role !== 'ORG_ADMIN') {
-    return NextResponse.redirect(new URL('/unauthorized', request.url));
-  }
-  
-  if (pathname.startsWith('/portal') && role !== 'CITIZEN') {
-    return NextResponse.redirect(new URL('/unauthorized', request.url));
-  }
-  
-  if (pathname.startsWith('/audit') && role !== 'AUDITOR') {
-    return NextResponse.redirect(new URL('/unauthorized', request.url));
-  }
-
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ["/dashboard/:path*", "/portal/:path*", "/audit/:path*", "/login"],
 };
