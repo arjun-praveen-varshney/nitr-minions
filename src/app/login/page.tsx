@@ -1,20 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import { logComplianceAction } from "@/lib/compliance-logger";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { ShieldCheck, Lock, Mail, Loader2, AlertCircle } from "lucide-react";
+import { Shield, AlertCircle, Loader2 } from "lucide-react";
+import { WavyTop, WavyBottom } from "@/components/ui/waves";
+import { GlowingHexagon } from "@/components/ui/GlowingHexagon";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function LoginPage() {
@@ -57,6 +53,12 @@ export default function LoginPage() {
         }
 
         const userRole = profile.role;
+        
+        await logComplianceAction({
+          action: "AUTH_LOGIN",
+          purpose: `User logged into ${userRole === "CITIZEN" ? "Citizen" : userRole === "AUDITOR" ? "Auditor" : "Admin"} Portal`,
+        });
+
         // The middleware will handle redirects if they try to access the wrong section,
         // but let's send them to their primary home page.
         if (userRole === "ORG_ADMIN") router.push("/dashboard");
@@ -72,85 +74,98 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950 p-4 font-sans text-zinc-50">
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#4f4f4f2e_1px,transparent_1px),linear-gradient(to_bottom,#4f4f4f2e_1px,transparent_1px)] bg-[size:14px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]"></div>
+    <div className="flex min-h-screen items-center justify-center bg-gradient-cv p-4 font-aileron text-white relative overflow-hidden selection:bg-fuchsia-500/30">
       
-      <Card className="z-10 w-full max-w-md border-zinc-800 bg-zinc-950/50 backdrop-blur-xl shadow-2xl">
-        <CardHeader className="space-y-1">
-          <div className="mb-4 flex items-center gap-2">
-             <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5 text-zinc-100" />
-             </div>
-             <CardTitle className="text-2xl font-bold tracking-tight text-zinc-100">ConsentVault</CardTitle>
+      {/* Background Decor */}
+      <div className="absolute inset-x-0 top-0 pointer-events-none z-0 w-full opacity-60">
+        <WavyTop />
+      </div>
+      <div className="absolute inset-x-0 bottom-0 pointer-events-none z-0 w-full opacity-60">
+        <WavyBottom />
+      </div>
+      <GlowingHexagon className="absolute -left-20 top-20 opacity-30 blur-sm pointer-events-none z-0" size={300} delay={0} />
+      <GlowingHexagon className="absolute right-10 bottom-20 opacity-40 blur-[2px] pointer-events-none z-0" size={200} delay={1.5} />
+      <GlowingHexagon className="absolute top-[30%] right-[15%] opacity-70 pointer-events-none z-0" size={120} delay={3} />
+
+      <div className="w-full max-w-md space-y-8 bg-black/40 backdrop-blur-3xl p-10 rounded-3xl border border-white/10 relative overflow-hidden z-10 shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
+        
+        {/* Decorative ambient light */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[150%] h-[150px] bg-[#f359d2]/20 blur-[100px] pointer-events-none" />
+
+        <div className="relative text-center space-y-2">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 border border-white/20 mb-6 shadow-inner">
+            <Shield className="h-8 w-8 text-[#77e4e1]" />
           </div>
-          <CardDescription className="text-zinc-400">
-            Secure access to the DPDP compliance platform. Use your organization credentials to log in.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
-            {error && (
-              <Alert variant="destructive" className="bg-red-500/10 border-red-500/50 text-red-500">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-zinc-300 flex items-center gap-2">
-                <Mail className="h-4 w-4 text-zinc-500" />
-                Email Address
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="yours@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="bg-zinc-900/50 border-zinc-800 text-zinc-100 placeholder:text-zinc-600 focus-visible:ring-blue-600 focus-visible:ring-offset-zinc-950 transition-colors"
-                autoComplete="email"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-zinc-300 flex items-center gap-2">
-                <Lock className="h-4 w-4 text-zinc-500" />
-                Password
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                required
-                onChange={(e) => setPassword(e.target.value)}
-                className="bg-zinc-900/50 border-zinc-800 text-zinc-100 focus-visible:ring-blue-600 focus-visible:ring-offset-zinc-950 transition-colors"
-                autoComplete="current-password"
-              />
-            </div>
-
-            <Button 
-              type="submit" 
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium tracking-wide transition-all shadow-lg shadow-blue-900/20 mt-2"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <div className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin font-bold" />
-                  Authenticating...
-                </div>
-              ) : (
-                "Sign In"
-              )}
-            </Button>
-          </form>
-        </CardContent>
-        <CardFooter className="flex justify-center border-t border-zinc-800/60 pt-6">
-          <p className="text-xs text-zinc-500 text-center uppercase tracking-wider">
-            Standard DPDP 2023 Compliance Environment
+          <h2 className="text-3xl font-bold tracking-tight text-white drop-shadow-md">
+            Aegis
+          </h2>
+          <p className="text-sm text-white/70 font-light">
+            Sign in to access the DPDP compliance platform
           </p>
-        </CardFooter>
-      </Card>
+        </div>
+
+        <form onSubmit={handleLogin} className="relative space-y-6 mt-8">
+          {error && (
+            <Alert variant="destructive" className="bg-red-500/10 border-red-500/50 text-red-500">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="email" className="text-white">Email Address</Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="bg-black/20 border-white/20 text-white placeholder:text-white/40 focus:border-[#77e4e1] focus:ring-[#77e4e1]/50 h-11"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="password" className="text-white">Password</Label>
+            <Input
+              id="password"
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="bg-black/20 border-white/20 text-white placeholder:text-white/40 focus:border-[#77e4e1] focus:ring-[#77e4e1]/50 h-11"
+              required
+            />
+          </div>
+
+          <Button
+            type="submit"
+            className="w-full h-12 bg-white text-black hover:bg-white/90 transition-all duration-300 shadow-[0_0_20px_rgba(255,255,255,0.2)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)] rounded-xl font-bold text-base mt-4"
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <div className="flex items-center space-x-2">
+                <Loader2 className="h-5 w-5 animate-spin rounded-full border-2 border-black border-t-transparent" />
+                <span>Authenticating...</span>
+              </div>
+            ) : (
+              "Sign In"
+            )}
+          </Button>
+        </form>
+        
+        <div className="relative text-center mt-8 space-y-4">
+          <p className="text-sm text-white/50">
+            Don&apos;t have an account?{" "}
+            <Link href="/register" className="text-[#77e4e1] hover:underline hover:text-white transition-colors">
+              Create Account
+            </Link>
+          </p>
+          <p className="text-xs text-white/30">
+            By signing in, you agree to our Terms of Service and Privacy Policy.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

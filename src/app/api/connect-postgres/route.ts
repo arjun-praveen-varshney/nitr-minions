@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
     const query = `SELECT * FROM ${safeTableName} LIMIT 50`;
 
     const { rows } = await pool.query(query);
+    console.log(`Postgres Query: ${query}, Rows found: ${rows.length}`);
 
     await pool.end();
 
