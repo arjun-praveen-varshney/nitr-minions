@@ -8,7 +8,7 @@ import AIScanningLoader from "@/components/dashboard/AIScanningLoader";
 import { createClient } from "@/utils/supabase/client";
 // No Lucide icons used directly in this file
 import { WavyTop, WavyBottom } from "@/components/ui/waves";
-import { GlowingHexagon } from "@/components/ui/GlowingHexagon";
+import { Hexagon3D } from "@/components/ui/Hexagon3D";
 import { DatabaseConnectors } from "@/components/DatabaseConnectors";
 
 // Dynamic import for ReactFlow (requires window)
@@ -127,9 +127,9 @@ export default function DashboardPage() {
       </div>
 
       {/* Floating Hexagons */}
-      <GlowingHexagon className="fixed -right-20 top-40 opacity-30 blur-[2px] pointer-events-none z-0 mix-blend-screen" size={250} delay={0} />
-      <GlowingHexagon className="fixed left-80 bottom-10 opacity-20 blur-[4px] pointer-events-none z-0 mix-blend-screen" size={150} delay={2} />
-      <GlowingHexagon className="fixed right-1/3 top-20 opacity-40 pointer-events-none z-0 mix-blend-screen" size={80} delay={1} />
+      <Hexagon3D className="fixed -right-20 top-40 opacity-30 blur-[2px] pointer-events-none z-0 mix-blend-screen" size={250} delay={0} />
+      <Hexagon3D className="fixed left-80 bottom-10 opacity-20 blur-[4px] pointer-events-none z-0 mix-blend-screen" size={150} delay={2} />
+      <Hexagon3D className="fixed right-1/3 top-20 opacity-40 pointer-events-none z-0 mix-blend-screen" size={80} delay={1} />
     </div>
   );
 }

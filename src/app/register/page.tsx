@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertCircle, Loader2, UserPlus, CheckCircle2 } from "lucide-react";
 import { WavyTop, WavyBottom } from "@/components/ui/waves";
-import { GlowingHexagon } from "@/components/ui/GlowingHexagon";
+import { Hexagon3D } from "@/components/ui/Hexagon3D";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
@@ -119,8 +119,8 @@ export default function RegisterPage() {
       <div className="absolute inset-x-0 bottom-0 pointer-events-none z-0 w-full opacity-60">
         <WavyBottom />
       </div>
-      <GlowingHexagon className="absolute -left-20 top-20 opacity-30 blur-sm pointer-events-none z-0" size={300} delay={0} />
-      <GlowingHexagon className="absolute right-10 bottom-20 opacity-40 blur-[2px] pointer-events-none z-0" size={200} delay={1.5} />
+      <Hexagon3D className="absolute -left-20 top-20 opacity-30 blur-sm pointer-events-none z-0" size={300} delay={0} />
+      <Hexagon3D className="absolute right-10 bottom-20 opacity-40 blur-[2px] pointer-events-none z-0" size={200} delay={1.5} />
 
       <div className="w-full max-w-md space-y-6 bg-black/40 backdrop-blur-3xl p-10 rounded-3xl border border-white/10 relative overflow-hidden z-10 shadow-[0_10px_40px_rgba(0,0,0,0.5)] my-8">
         

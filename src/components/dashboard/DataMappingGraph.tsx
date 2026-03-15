@@ -168,6 +168,13 @@ const nodeTypes = { system: SystemNode };
 const generateDiscoveredNodes = (profile: UserProfile): Node<SystemNodeData>[] => {
   const nodes: Node<SystemNodeData>[] = [];
   
+  // Extract external data flags if available
+  const externalData = (profile as any)?.externalData || [];
+  const hasExternalAadhaar = externalData.some((d: any) => d.aadhaar || d.principal_aadhaar);
+  const hasExternalPhone = externalData.some((d: any) => d.phone || d.mobile);
+  const hasExternalUniqueId = externalData.some((d: any) => d.unique_id || d.employee_id);
+  const hasExternalEmail = externalData.some((d: any) => d.email || d.principal_email);
+  
   // Base Node: Core Auth (always exists for logged in users)
   nodes.push({
     id: 'central',
@@ -185,7 +192,7 @@ const generateDiscoveredNodes = (profile: UserProfile): Node<SystemNodeData>[] =
   });
 
   // Discovery based on Aadhaar/Phone
-  if (profile?.aadhaar || profile?.phone) {
+  if (profile?.aadhaar || profile?.phone || hasExternalAadhaar || hasExternalPhone) {
     nodes.push({
       id: 'support',
       type: 'system',
@@ -197,13 +204,13 @@ const generateDiscoveredNodes = (profile: UserProfile): Node<SystemNodeData>[] =
           { name: 'Phone', priority: 'HIGH' },
           { name: 'Chat Logs', priority: 'LOW' }
         ],
-        importance: profile?.aadhaar ? 'HIGH' : 'LOW'
+        importance: (profile?.aadhaar || hasExternalAadhaar) ? 'HIGH' : 'LOW'
       },
     });
   }
 
   // Discovery based on Org ID (unique_id)
-  if (profile?.unique_id) {
+  if (profile?.unique_id || hasExternalUniqueId) {
     nodes.push({
       id: 'hr',
       type: 'system',
@@ -222,7 +229,7 @@ const generateDiscoveredNodes = (profile: UserProfile): Node<SystemNodeData>[] =
   }
 
   // Discovery based on Aadhaar (High Priority Financial)
-  if (profile?.aadhaar) {
+  if (profile?.aadhaar || hasExternalAadhaar) {
     nodes.push({
       id: 'bank',
       type: 'system',
@@ -256,7 +263,7 @@ const generateDiscoveredNodes = (profile: UserProfile): Node<SystemNodeData>[] =
   }
 
   // Discovery based on Phone (Telecom)
-  if (profile?.phone) {
+  if (profile?.phone || hasExternalPhone) {
     nodes.push({
       id: 'telecom',
       type: 'system',
