@@ -42,24 +42,21 @@ CREATE TABLE IF NOT EXISTS data_requests (
     processed_at TIMESTAMPTZ
 );
 
--- Ensure details column exists in data_requests
+-- Ensure all columns exist in data_requests
 ALTER TABLE data_requests ADD COLUMN IF NOT EXISTS details JSONB;
+ALTER TABLE data_requests ADD COLUMN IF NOT EXISTS org_id TEXT;
+ALTER TABLE data_requests ADD COLUMN IF NOT EXISTS type TEXT;
+ALTER TABLE data_requests ADD COLUMN IF NOT EXISTS purpose TEXT;
+ALTER TABLE data_requests ADD COLUMN IF NOT EXISTS status TEXT;
 
--- Create compliance_logs table
-CREATE TABLE IF NOT EXISTS compliance_logs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    actor_id UUID REFERENCES users(id),
-    action VARCHAR(255) NOT NULL,
-    target_org VARCHAR(255),
-    purpose TEXT,
-    ref_id VARCHAR(50),
-    details JSONB,
-    hash VARCHAR(255) NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Ensure details column exists in compliance_logs
+-- Ensure all columns exist in compliance_logs
+ALTER TABLE compliance_logs ADD COLUMN IF NOT EXISTS actor_id UUID REFERENCES users(id);
+ALTER TABLE compliance_logs ADD COLUMN IF NOT EXISTS action TEXT;
+ALTER TABLE compliance_logs ADD COLUMN IF NOT EXISTS target_org TEXT;
+ALTER TABLE compliance_logs ADD COLUMN IF NOT EXISTS purpose TEXT;
+ALTER TABLE compliance_logs ADD COLUMN IF NOT EXISTS ref_id TEXT;
 ALTER TABLE compliance_logs ADD COLUMN IF NOT EXISTS details JSONB;
+ALTER TABLE compliance_logs ADD COLUMN IF NOT EXISTS hash TEXT;
 
 -- Add indexes for performance
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
@@ -67,3 +64,30 @@ CREATE INDEX IF NOT EXISTS idx_data_requests_user_id ON data_requests(user_id);
 CREATE INDEX IF NOT EXISTS idx_data_requests_ref_id ON data_requests(ref_id);
 CREATE INDEX IF NOT EXISTS idx_compliance_logs_created_at ON compliance_logs(created_at);
 CREATE INDEX IF NOT EXISTS idx_compliance_logs_ref_id ON compliance_logs(ref_id);
+
+-- Enable RLS
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE data_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE compliance_logs ENABLE ROW LEVEL SECURITY;
+
+-- RLS Policies
+DROP POLICY IF EXISTS "Users manage own profile" ON users;
+CREATE POLICY "Users manage own profile" ON users FOR ALL USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Admins view all profiles" ON users;
+CREATE POLICY "Admins view all profiles" ON users FOR SELECT TO authenticated USING (role = 'ORG_ADMIN' OR role = 'AUDITOR' OR auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users manage own requests" ON data_requests;
+CREATE POLICY "Users manage own requests" ON data_requests FOR ALL USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Admins view all requests" ON data_requests;
+CREATE POLICY "Admins view all requests" ON data_requests FOR SELECT TO authenticated USING (role = 'ORG_ADMIN' OR role = 'AUDITOR');
+
+DROP POLICY IF EXISTS "Admins update requests" ON data_requests;
+CREATE POLICY "Admins update requests" ON data_requests FOR UPDATE TO authenticated USING (role = 'ORG_ADMIN');
+
+DROP POLICY IF EXISTS "Anyone can insert logs" ON compliance_logs;
+CREATE POLICY "Anyone can insert logs" ON compliance_logs FOR INSERT TO public WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Authenticated users view logs" ON compliance_logs;
+CREATE POLICY "Authenticated users view logs" ON compliance_logs FOR SELECT TO authenticated USING (true);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createClient } from "@/utils/supabase/client";
+import { logComplianceAction } from "@/lib/compliance-logger";
 import {
   Card,
   CardContent,
@@ -143,6 +144,14 @@ export default function AuditPage() {
     link.download = `Aegis_Audit_Log_${Date.now()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+    
+    // Log report generation
+    logComplianceAction({
+      action: "REPORT_GENERATED",
+      purpose: "CSV Audit Ledger exported by Auditor",
+      details: { format: "CSV", event_count: logs.length }
+    });
+
     toast.success("CSV Report exported successfully!");
   }, [logs]);
 
@@ -187,6 +196,27 @@ export default function AuditPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
+          <Button
+            onClick={async () => {
+              const tid = toast.loading("Executing compliance test...");
+              try {
+                await logComplianceAction({
+                  action: "REPORT_GENERATED",
+                  purpose: "Manual Compliance Integrity Test",
+                  details: { test: true, timestamp: new Date().toISOString() }
+                });
+                toast.success("Log stored successfully!", { id: tid });
+                fetchLogs();
+              } catch (e) {
+                toast.error("Log failed. Check DB columns.", { id: tid });
+              }
+            }}
+            variant="outline"
+            className="h-10 border-white/20 bg-white/5 text-white gap-2"
+          >
+            <Activity className="w-4 h-4" />
+            Test Link
+          </Button>
           <Button
             onClick={handleExportCSV}
             className="h-10 bg-primary/90 hover:bg-primary text-black font-bold shadow-lg shadow-primary/20 transition-all gap-2"

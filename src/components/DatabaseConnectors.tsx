@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 
-export function DatabaseConnectors() {
+export function DatabaseConnectors({ onDataIngested }: { onDataIngested?: (data: any[]) => void }) {
   const [isMongoLoading, setIsMongoLoading] = useState(false)
   const [isPostgresLoading, setIsPostgresLoading] = useState(false)
   const [mongoStatus, setMongoStatus] = useState<{ success?: boolean; error?: string } | null>(null)
@@ -56,6 +56,7 @@ export function DatabaseConnectors() {
       if (result.success) {
         setMongoStatus({ success: true })
         setMongoData(result.data)
+        onDataIngested?.(result.data)
         setMongoConfig(config)
         await logComplianceAction({
           action: "DB_CONNECT_SUCCESS",

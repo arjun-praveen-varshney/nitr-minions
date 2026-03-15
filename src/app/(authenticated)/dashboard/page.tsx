@@ -22,6 +22,7 @@ type ScanState = "idle" | "scanning" | "complete";
 export default function DashboardPage() {
   const [scanState, setScanState] = useState<ScanState>("idle");
   const [profile, setProfile] = useState<any>(null);
+  const [ingestedData, setIngestedData] = useState<any[]>([]);
   const supabase = createClient();
 
   useState(() => {
@@ -91,7 +92,7 @@ export default function DashboardPage() {
 
         {/* Integration: Database Connectors from Bytecamp */}
         <div className="glass-card p-6 rounded-[2rem] border border-white/5 bg-black/40 backdrop-blur-3xl shadow-2xl">
-           <DatabaseConnectors />
+           <DatabaseConnectors onDataIngested={setIngestedData} />
         </div>
 
         {/* Top section: Gauge + Upload */}
@@ -104,7 +105,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Data Mapping Graph — shows after scan completes */}
-        {scanState === "complete" && <DataMappingGraph profile={profile} />}
+        {scanState === "complete" && <DataMappingGraph profile={profile} externalData={ingestedData} />}
 
         {/* Pending DSARs table */}
         {/* <DSARTable /> */}

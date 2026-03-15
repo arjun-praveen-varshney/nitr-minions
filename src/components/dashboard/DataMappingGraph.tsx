@@ -55,7 +55,7 @@ import { cn } from "@/lib/utils";
 
 interface SystemNodeData extends Record<string, unknown> {
   label: string;
-  icon: "crm" | "hr" | "marketing";
+  icon: "crm" | "hr" | "marketing" | "database";
   fields: Array<{ name: string, priority: 'HIGH' | 'LOW' }>;
   importance: 'HIGH' | 'LOW';
 }
@@ -68,12 +68,19 @@ interface UserProfile {
   unique_id?: string;
   organization_name?: string;
   email?: string;
+  role?: string;
+}
+
+interface DataMappingGraphProps {
+  profile?: UserProfile | null;
+  externalData?: any[];
 }
 
 const icons = {
   crm: Database,
   hr: Users,
   marketing: Megaphone,
+  database: Database,
 };
 
 function SystemNode({ data }: NodeProps<Node<SystemNodeData>>) {
@@ -267,6 +274,24 @@ const generateDiscoveredNodes = (profile: UserProfile): Node<SystemNodeData>[] =
     });
   }
 
+  // Discovery based on External Ingested Data (Admin Discovery)
+  if (profile?.role !== 'CITIZEN' && (profile as any)?.externalData?.length > 0) {
+    nodes.push({
+      id: 'internal-gateway',
+      type: 'system',
+      position: { x: 400, y: 500 },
+      data: { 
+        label: 'Ingested Connections', 
+        icon: "database",
+        fields: [
+          { name: 'Live Records', priority: 'HIGH' },
+          { name: 'Schema Maps', priority: 'LOW' }
+        ],
+        importance: 'HIGH'
+      },
+    });
+  }
+
   return nodes;
 };
 
@@ -274,14 +299,15 @@ const generateDiscoveredNodes = (profile: UserProfile): Node<SystemNodeData>[] =
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
-export default function DataMappingGraph({ profile }: { profile?: UserProfile | null }) {
+export default function DataMappingGraph({ profile, externalData }: DataMappingGraphProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<SystemNodeData>>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
   // Initialize graph based on profile
   useEffect(() => {
     if (profile) {
-      const discoveredNodes = generateDiscoveredNodes(profile);
+      const profileWithData = { ...profile, externalData };
+      const discoveredNodes = generateDiscoveredNodes(profileWithData as any);
       setNodes(discoveredNodes);
       
       // Generate relevant edges
@@ -300,10 +326,11 @@ export default function DataMappingGraph({ profile }: { profile?: UserProfile | 
       if (discoveredNodes.some(n => n.id === 'bank')) addEdge('bank');
       if (discoveredNodes.some(n => n.id === 'telecom')) addEdge('telecom');
       if (discoveredNodes.some(n => n.id === 'gas')) addEdge('gas');
+      if (discoveredNodes.some(n => n.id === 'internal-gateway')) addEdge('internal-gateway');
       
       setEdges(discoveryEdges);
     }
-  }, [profile, setNodes, setEdges]);
+  }, [profile, externalData, setNodes, setEdges]);
   const [selectedNode, setSelectedNode] = useState<Node<SystemNodeData> | null>(null);
   const [requestStatus, setRequestStatus] = useState<'idle' | 'pending' | 'confirmed'>('idle');
   const [lastRefId, setLastRefId] = useState<string | null>(null);

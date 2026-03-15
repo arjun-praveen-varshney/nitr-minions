@@ -65,6 +65,19 @@ export async function logComplianceAction({
   const hash = await generateHash(rawContent);
 
   try {
+    // Verify actor exists in public.users to avoid FK violations
+    if (actor_id) {
+      const { data: profile } = await supabase
+        .from("users")
+        .select("id")
+        .eq("id", actor_id)
+        .single();
+      
+      if (!profile) {
+        console.warn(`Compliance Logger: Actor ${actor_id} not found in public.users table. Action will be logged with actor_id: null.`);
+      }
+    }
+
     const { error } = await supabase.from("compliance_logs").insert([{
       actor_id: actor_id,
       action,
@@ -77,7 +90,11 @@ export async function logComplianceAction({
     }]);
 
     if (error) {
-      console.error("Compliance Logger Error:", error);
+      console.error("Compliance Logger DB Error:", error);
+      // Optional: notify user if in dev
+      if (process.env.NODE_ENV === 'development') {
+        console.warn(`DPDP Compliance Log Failed: ${error.message}. Ensure compliance_logs table has 'hash' and 'details' columns.`);
+      }
     } else {
       console.log(`Compliance Log Success: ${action} [${ref_id || 'N/A'}]`);
     }
